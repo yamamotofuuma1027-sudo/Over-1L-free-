@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1Lをこえるな！自由設定・演出付き版</title>
+  <style>
+    :root{
+      --ink:#17324d; --sub:#5f7488; --card:#fff; --line:#cfe7f5;
+      --blue:#36a9e8; --blue2:#a9ecff; --yellow:#ffd95a;
+      --red:#ff6666; --green:#35b779; --shadow:0 12px 30px rgba(33,99,140,.15);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh;
+      font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 9% 12%, #dff5ff 0 11%, transparent 12%),
+        radial-gradient(circle at 91% 18%, #fff3b2 0 10%, transparent 11%),
+        linear-gradient(180deg,#f9fdff,#eef9ff);
+      overflow-x:hidden;
+    }
+    .app{width:min(1160px,95vw);margin:auto;padding:22px 0 36px}
+    h1{margin:0;text-align:center;font-size:clamp(28px,5vw,49px)}
+    .lead{text-align:center;color:var(--sub);font-weight:800;margin:8px 0 18px}
+    .grid{display:grid;grid-template-columns:.85fr 1.25fr;gap:20px}
+    .card{
+      background:var(--card);border:3px solid var(--line);border-radius:24px;
+      box-shadow:var(--shadow);padding:20px;
+    }
+    h2{margin:0 0 14px;font-size:24px}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:13px 0}
+    label{font-weight:900}
+    input{
+      font:inherit;font-weight:900;padding:11px 13px;border:2px solid #9bd2ef;
+      border-radius:14px;color:var(--ink);width:170px;
+    }
+    input[type="number"]{width:135px}
+    .unit{font-size:20px;font-weight:900}
+    button{
+      border:0;border-radius:17px;padding:14px 18px;font:inherit;font-weight:900;
+      cursor:pointer;transition:transform .15s ease,filter .15s ease;
+    }
+    button:hover{transform:translateY(-2px);filter:brightness(1.03)}
+    button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    .start{background:var(--green);color:white;font-size:18px}
+    .reset{background:#e8f2f8;color:var(--ink);font-size:18px}
+    .rule{background:#f7fbfe;border-radius:16px;padding:14px;line-height:1.8;font-weight:800}
+    .rule strong{color:#d64b4b}
+    .error{display:none;margin-top:10px;padding:10px 12px;background:#ffeaea;color:#a63333;border:2px solid #ffb1b1;border-radius:12px;font-weight:800}
+    .players{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .player{
+      text-align:center;border:3px solid #dbeaf3;border-radius:18px;padding:13px;
+      font-size:20px;font-weight:900;background:#fafcfe;
+    }
+    .player.active{border-color:var(--yellow);background:#fff9d8;transform:scale(1.02)}
+    .game-area{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:center}
+    .meter-title{text-align:center;font-weight:900;color:#3b6178;margin-bottom:7px}
+    .beaker-wrap{position:relative;width:250px;height:395px;margin:auto}
+    .beaker{
+      position:absolute;left:40px;bottom:20px;width:145px;height:330px;
+      border:8px solid #668aa0;border-top:0;border-radius:0 0 28px 28px;
+      overflow:hidden;background:rgba(255,255,255,.76);
+      transition:filter .2s, box-shadow .2s, border-color .2s;
+    }
+    .beaker.danger{animation:dangerFlash .65s infinite}
+    @keyframes dangerFlash{
+      0%,100%{border-color:#668aa0;box-shadow:none;filter:none}
+      50%{border-color:#ff4d4d;box-shadow:0 0 22px rgba(255,77,77,.85);filter:saturate(1.3)}
+    }
+    .water{
+      position:absolute;left:0;right:0;bottom:0;height:0%;
+      background:linear-gradient(180deg,var(--blue2),var(--blue));
+      transition:height .48s ease;
+    }
+    .wave{
+      position:absolute;top:-8px;left:-20%;width:140%;height:18px;
+      border-radius:50%;background:#c8f4ff;
+      animation:wave 1.7s ease-in-out infinite alternate;
+      box-shadow:0 3px 5px rgba(0,95,145,.16);
+    }
+    .wave::after{
+      content:"";position:absolute;left:17%;top:3px;width:45%;height:10px;
+      border-radius:50%;background:rgba(255,255,255,.42);
+    }
+    @keyframes wave{
+      from{transform:translateX(-7px) rotate(-1deg) scaleY(.9)}
+      to{transform:translateX(7px) rotate(1deg) scaleY(1.12)}
+    }
+    .splash{
+      position:absolute;left:50%;top:10px;transform:translateX(-50%);
+      font-size:34px;opacity:0;pointer-events:none;
+    }
+    .splash.show{animation:splash .6s ease}
+    @keyframes splash{
+      0%{opacity:0;transform:translate(-50%,20px) scale(.5)}
+      35%{opacity:1;transform:translate(-50%,-12px) scale(1.15)}
+      100%{opacity:0;transform:translate(-50%,-30px) scale(.8)}
+    }
+    .mark{position:absolute;left:185px;width:23px;border-top:3px solid #668aa0;color:#49697e;font-size:14px;font-weight:900}
+    .mark span{position:absolute;left:29px;top:-12px;white-space:nowrap}
+    .m100{bottom:350px}.m090{bottom:317px}.m080{bottom:284px}.m070{bottom:251px}
+    .m060{bottom:218px}.m050{bottom:185px}.m040{bottom:152px}.m030{bottom:119px}
+    .m020{bottom:86px}.m010{bottom:53px}.m000{bottom:20px}
+    .status{
+      min-height:58px;display:flex;align-items:center;justify-content:center;
+      text-align:center;background:#edf8ff;border-radius:16px;padding:12px;
+      font-size:23px;font-weight:900;margin-bottom:8px;
+    }
+    .total{text-align:center;font-size:clamp(38px,6vw,58px);font-weight:900;color:#087fbf;margin:7px 0}
+    .pour{
+      width:100%;background:#fff0a9;border:3px solid #efc63d;color:#6c5100;
+      font-size:27px;padding:19px 10px;margin-top:10px;
+    }
+    .pour.pop{animation:pop .28s ease}
+    @keyframes pop{
+      0%{transform:scale(1)}
+      45%{transform:scale(1.13)}
+      100%{transform:scale(1)}
+    }
+    .history{margin-top:14px;max-height:155px;overflow:auto;border-top:2px solid var(--line);padding-top:9px}
+    .history div{padding:7px 8px;border-radius:9px}
+    .history div:nth-child(odd){background:#f3f9fc}
+    .result{
+      display:none;margin-top:12px;border-radius:18px;padding:15px;text-align:center;
+      font-size:24px;font-weight:900;background:#ffe3e3;color:#9c2727;border:3px solid #ff9b9b;
+    }
+    .counts{
+      display:none;margin-top:14px;border:3px solid #a9d6ec;border-radius:18px;padding:14px;background:#f7fcff;
+    }
+    .counts h3{margin:0 0 10px;text-align:center}
+    .count-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .count-item{background:white;border:2px solid #d7eaf4;border-radius:12px;padding:10px;font-weight:900;text-align:center}
+    .perfect{
+      position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+      background:rgba(255,255,255,.28);z-index:20;pointer-events:none;
+    }
+    .perfect.show{display:flex}
+    .perfect-text{
+      background:#fff;border:6px solid var(--yellow);border-radius:30px;
+      padding:24px 38px;font-size:clamp(40px,9vw,88px);font-weight:900;
+      color:#ef8a00;box-shadow:0 18px 50px rgba(0,0,0,.2);
+      animation:perfectPop .8s ease both;
+    }
+    @keyframes perfectPop{
+      0%{transform:scale(.25) rotate(-8deg);opacity:0}
+      70%{transform:scale(1.12) rotate(2deg);opacity:1}
+      100%{transform:scale(1) rotate(0)}
+    }
+    .confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:25;pointer-events:none;animation:fall linear forwards}
+    @keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r));opacity:.95}}
+    @media(max-width:830px){
+      .grid{grid-template-columns:1fr}
+      .game-area{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="perfect" id="perfect"><div class="perfect-text">🎉 ピッタリ！ 🎉</div></div>
+
+  <main class="app">
+    <h1>💧 1Lをこえるな！</h1>
+    <p class="lead">1回に入れる量を自由に決めて、交互に水を入れよう</p>
+
+    <section class="grid">
+      <div class="card">
+        <h2>① ゲームの設定</h2>
+
+        <div class="row">
+          <label for="amount">1回に入れる量</label>
+          <input id="amount" type="number" value="0.2" min="0.01" max="1" step="0.01" inputmode="decimal">
+          <span class="unit">L</span>
+        </div>
+
+        <div class="row"><label for="p1">1人目の名前</label><input id="p1" value="青チーム" maxlength="12"></div>
+        <div class="row"><label for="p2">2人目の名前</label><input id="p2" value="赤チーム" maxlength="12"></div>
+
+        <div class="row">
+          <button class="start" id="startBtn">ゲーム開始</button>
+          <button class="reset" id="resetBtn">やり直す</button>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="rule">
+          ・2人は、毎回<strong>同じ量</strong>の水を入れます。<br>
+          ・1回に入れる量は自由に決められます。<br>
+          ・交互に「水を入れる」を押します。<br>
+          ・合計が<strong>1Lをこえた人が負け</strong>です。<br>
+          ・1Lちょうどはセーフです。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>② 水を入れよう</h2>
+        <div class="players">
+          <div class="player" id="player1">青チーム</div>
+          <div class="player" id="player2">赤チーム</div>
+        </div>
+
+        <div class="game-area">
+          <div>
+            <div class="meter-title">今入っている水の量</div>
+            <div class="beaker-wrap">
+              <div class="splash" id="splash">💦</div>
+              <div class="beaker" id="beaker">
+                <div class="water" id="water"><div class="wave"></div></div>
+              </div>
+              <div class="mark m100"><span>1.0L</span></div><div class="mark m090"><span>0.9L</span></div>
+              <div class="mark m080"><span>0.8L</span></div><div class="mark m070"><span>0.7L</span></div>
+              <div class="mark m060"><span>0.6L</span></div><div class="mark m050"><span>0.5L</span></div>
+              <div class="mark m040"><span>0.4L</span></div><div class="mark m030"><span>0.3L</span></div>
+              <div class="mark m020"><span>0.2L</span></div><div class="mark m010"><span>0.1L</span></div>
+              <div class="mark m000"><span>0L</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="status" id="status">設定して「ゲーム開始」を押そう</div>
+            <div class="total" id="total">0.00L</div>
+            <button class="pour" id="pourBtn" disabled>💧 水を入れる</button>
+            <div class="result" id="result"></div>
+          </div>
+        </div>
+
+        <div class="history" id="history"><div>まだ水は入っていません。</div></div>
+
+        <div class="counts" id="counts">
+          <h3>📋 入れた回数</h3>
+          <div class="count-grid" id="countGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const amountEl=document.getElementById('amount'),p1El=document.getElementById('p1'),p2El=document.getElementById('p2');
+  const startBtn=document.getElementById('startBtn'),resetBtn=document.getElementById('resetBtn'),pourBtn=document.getElementById('pourBtn');
+  const player1El=document.getElementById('player1'),player2El=document.getElementById('player2');
+  const statusEl=document.getElementById('status'),totalEl=document.getElementById('total');
+  const waterEl=document.getElementById('water'),beakerEl=document.getElementById('beaker');
+  const splashEl=document.getElementById('splash'),historyEl=document.getElementById('history');
+  const resultEl=document.getElementById('result'),countsEl=document.getElementById('counts');
+  const countGrid=document.getElementById('countGrid'),perfectEl=document.getElementById('perfect');
+  const errorEl=document.getElementById('error');
+
+  let total=0,turn=0,playing=false,names=['青チーム','赤チーム'],amount=0.2,count=0;
+  const clean=n=>Math.round((n+Number.EPSILON)*1000)/1000;
+  const fmt=n=>clean(n).toFixed(2);
+
+  function updatePlayers(){
+    player1El.textContent=names[0];player2El.textContent=names[1];
+    player1El.classList.toggle('active',playing&&turn===0);
+    player2El.classList.toggle('active',playing&&turn===1);
+  }
+  function updateDisplay(){
+    totalEl.textContent=`${fmt(total)}L`;
+    waterEl.style.height=`${Math.min(total,1)*100}%`;
+    beakerEl.classList.toggle('danger',total>0.9&&total<=1&&playing);
+    updatePlayers();
+  }
+  function playSplashSound(){
+    try{
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      const ctx=new Ctx();
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='sine';osc.frequency.setValueAtTime(560,ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(220,ctx.currentTime+.16);
+      gain.gain.setValueAtTime(.16,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.2);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.21);
+    }catch(e){}
+  }
+  function splash(){
+    splashEl.classList.remove('show');void splashEl.offsetWidth;splashEl.classList.add('show');
+    playSplashSound();
+  }
+  function confetti(){
+    const colors=['#ff5d73','#ffd84d','#48c774','#4dabf7','#a66cff','#ff922b'];
+    for(let i=0;i<90;i++){
+      const c=document.createElement('div');c.className='confetti';
+      c.style.left=Math.random()*100+'vw';c.style.background=colors[i%colors.length];
+      c.style.setProperty('--x',(Math.random()*260-130)+'px');
+      c.style.setProperty('--r',(Math.random()*900-450)+'deg');
+      c.style.animationDuration=(1.7+Math.random()*1.8)+'s';
+      c.style.animationDelay=(Math.random()*.35)+'s';
+      document.body.appendChild(c);setTimeout(()=>c.remove(),3800);
+    }
+  }
+  function showPerfect(){
+    perfectEl.classList.add('show');confetti();
+    setTimeout(()=>perfectEl.classList.remove('show'),1700);
+  }
+  function showCounts(){
+    countGrid.innerHTML=`
+      <div class="count-item">${names[0]}：${Math.ceil(count/2)}回</div>
+      <div class="count-item">${names[1]}：${Math.floor(count/2)}回</div>
+      <div class="count-item" style="grid-column:1 / -1;">1回に入れた量：${amount}L</div>`;
+    countsEl.style.display='block';
+  }
+  function validate(){
+    const v=Number(amountEl.value);
+    if(!Number.isFinite(v)||v<=0||v>1){
+      errorEl.textContent='1回に入れる量は、0より大きく1以下の数で入力してください。';
+      errorEl.style.display='block';return false;
+    }
+    errorEl.style.display='none';return true;
+  }
+  function start(){
+    if(!validate())return;
+    amount=clean(Number(amountEl.value));
+    names=[p1El.value.trim()||'1人目',p2El.value.trim()||'2人目'];
+    total=0;turn=0;count=0;playing=true;
+    historyEl.innerHTML='';resultEl.style.display='none';countsEl.style.display='none';
+    amountEl.disabled=true;p1El.disabled=true;p2El.disabled=true;startBtn.disabled=true;pourBtn.disabled=false;
+    statusEl.textContent=`${names[0]}の番です`;updateDisplay();
+  }
+  function pour(){
+    if(!playing)return;
+    pourBtn.classList.remove('pop');void pourBtn.offsetWidth;pourBtn.classList.add('pop');
+    splash();
+    const current=names[turn];
+    count+=1;total=clean(total+amount);
+    const line=document.createElement('div');
+    line.textContent=`${count}回目：${current}が${amount}L入れた → 合計${fmt(total)}L`;
+    historyEl.prepend(line);updateDisplay();
+
+    if(total>1){
+      playing=false;pourBtn.disabled=true;beakerEl.classList.remove('danger');
+      statusEl.textContent='ゲーム終了！';
+      resultEl.textContent=`${current}の負け！ 合計${fmt(total)}Lで1Lをこえました。`;
+      resultEl.style.display='block';showCounts();updatePlayers();return;
+    }
+    if(total===1)showPerfect();
+    turn=turn===0?1:0;
+    statusEl.textContent=`${names[turn]}の番です`;updateDisplay();
+  }
+  function reset(){
+    total=0;turn=0;count=0;playing=false;
+    amountEl.disabled=false;p1El.disabled=false;p2El.disabled=false;startBtn.disabled=false;pourBtn.disabled=true;
+    statusEl.textContent='設定して「ゲーム開始」を押そう';resultEl.style.display='none';
+    countsEl.style.display='none';historyEl.innerHTML='<div>まだ水は入っていません。</div>';
+    beakerEl.classList.remove('danger');errorEl.style.display='none';updateDisplay();
+  }
+
+  startBtn.addEventListener('click',start);resetBtn.addEventListener('click',reset);pourBtn.addEventListener('click',pour);
+  p1El.addEventListener('input',()=>{if(!playing){names[0]=p1El.value||'1人目';updatePlayers()}});
+  p2El.addEventListener('input',()=>{if(!playing){names[1]=p2El.value||'2人目';updatePlayers()}});
+  updateDisplay();
+})();
+</script>
+</body>
+</html>
